@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CEO Command Center</title>
+    <!-- Dependencies สำหรับรัน React บนเบราว์เซอร์โดยตรง -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        /* ซ่อนปุ่มลูกศรของช่องกรอกตัวเลข */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        @media print {
+            .print-hidden { display: none !important; }
+            body { background: white !important; }
+            .rounded-3xl { border: 1px solid #f1f5f9 !important; box-shadow: none !important; }
+            textarea { background: white !important; border: 1px solid #f1f5f9 !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // ตัวช่วยสำหรับเรียกใช้ Lucide Icons ใน HTML
+        const Icon = ({ name, size = 20, className = "" }) => {
+            useEffect(() => {
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            }, [name]);
+            return <i data-lucide={name} style={{ width: size, height: size }} className={`inline-block ${className}`}></i>;
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('mission');
+            const [monthlyTarget, setMonthlyTarget] = useState(500000);
+            
+            const [projects, setProjects] = useState([
+                { 
+                    id: 1, 
+                    name: 'Corporate Design-Collab', 
+                    target: 'High-Value Contract', 
+                    color: 'bg-blue-500', 
+                    tasks: [
+                        'สรุปขอบเขตงาน (Scope) และงวดการจ่ายเงิน',
+                        'ส่งร่างสัญญาและติดตามเงินมัดจำ (เพื่อ Cashflow)',
+                        'พัฒนา Prototype รุ่นแรกตามสเปคลูกค้า',
+                        'นัดพรีเซนต์ความคืบหน้าให้ Stakeholders'
+                    ] 
+                },
+                { 
+                    id: 2, 
+                    name: 'Retail Quick-Win', 
+                    target: 'Daily Cashflow', 
+                    color: 'bg-yellow-500', 
+                    tasks: [
+                        'ตรวจสอบสต็อกและช่องทางการจัดจำหน่าย',
+                        'ตั้งค่าระบบ Ads และโปรโมชั่นเน้นยอดขายทันที',
+                        'สรุปยอดขายรายวันและคำนวณกำไรสุทธิ',
+                        'หาจุดวางขายเพิ่มเติม (Point of Sales)'
+                    ] 
+                },
+                { 
+                    id: 3, 
+                    name: 'Restaurant Product-Dev', 
+                    target: 'Partnership/PMF', 
+                    color: 'bg-green-500', 
+                    tasks: [
+                        'สรุปคอนเส็ปต์สินค้า (Product Concept) และจุดขายหลัก',
+                        'วาง Timeline การผลิตและ Key Milestones ทั้งโปรเจกต์',
+                        'คำนวณต้นทุน (Costing) และตั้งราคา (GP %) ให้ได้เป้าเงินสด',
+                        'เจรจาข้อตกลงผลประโยชน์ (Revenue Share) และเซ็น MOU'
+                    ] 
+                }
+            ]);
+
+            const [movementTasks, setMovementTasks] = useState([
+                { id: 1, text: `รีวิว Cashflow รายวัน`, impact: 'High', effort: 'Low' },
+                { id: 2, text: 'คุยกับ Freelance เรื่องงานกราฟิก Retail', impact: 'Medium', effort: 'Low' }
+            ]);
+
+            const [journal, setJournal] = useState({ daily: '', nextDay: '', nextWeek: '' });
+
+            const addTaskToProject = (projId, taskText) => {
+                if (!taskText) return;
+                setProjects(projects.map(p => p.id === projId ? { ...p, tasks: [...p.tasks, taskText] } : p));
+            };
+
+            const removeTaskFromProject = (projId, taskIdx) => {
+                setProjects(projects.map(p => p.id === projId ? { ...p, tasks: p.tasks.filter((_, i) => i !== taskIdx) } : p));
+            };
+
+            const addMovementTask = (text) => {
+                if (!text) return;
+                setMovementTasks([...movementTasks, { id: Date.now(), text, impact: 'Medium', effort: 'Medium' }]);
+            };
+
+            const getSuggestion = (impact, effort) => {
+                if (impact === 'High' && effort === 'Low') return { text: 'Quick Win (ทำเลย)', color: 'bg-emerald-100 text-emerald-700' };
+                if (impact === 'High' && effort === 'High') return { text: 'CEO Focus (งานสำคัญ)', color: 'bg-blue-100 text-blue-700' };
+                return { text: 'Delegate/Later', color: 'bg-slate-100 text-slate-700' };
+            };
+
+            const handlePrint = () => window.print();
+
+            return (
+                <div className="min-h-screen p-4 md:p-8 max-w-6xl mx-auto">
+                    {/* Header */}
+                    <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                        <div>
+                            <h1 className="text-3xl font-bold text-slate-900 leading-tight">CEO Command Center</h1>
+                            <p className="text-slate-500 text-lg font-medium">Q1 Strategy: ฿{monthlyTarget.toLocaleString()} Cashflow Target</p>
+                        </div>
+                        <div className="flex gap-3 print-hidden items-center">
+                            <button onClick={handlePrint} className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600 font-bold transition-all shadow-sm">
+                                <Icon name="printer" size={18} /> Export PDF / Print
+                            </button>
+                            
+                            {/* Editable Target Card */}
+                            <div className="bg-white px-4 py-2 rounded-xl shadow-sm border border-slate-200 flex items-center gap-3 group hover:border-emerald-300 transition-colors">
+                                <div className="p-2 bg-emerald-50 rounded-lg">
+                                    <Icon name="dollar-sign" size={20} className="text-emerald-600" />
+                                </div>
+                                <div className="flex flex-col">
+                                    <span className="text-[10px] text-slate-400 font-black uppercase tracking-widest leading-none mb-1">Monthly Target</span>
+                                    <div className="flex items-center leading-none">
+                                        <span className="font-black text-slate-800 tracking-tight text-xl">฿</span>
+                                        <input
+                                            type="number"
+                                            value={monthlyTarget}
+                                            onChange={(e) => setMonthlyTarget(Number(e.target.value))}
+                                            className="font-black text-slate-800 tracking-tight text-xl w-32 bg-transparent border-none focus:ring-0 p-0 outline-none"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Tabs Navigation */}
+                    <div className="mb-8 print-hidden overflow-x-auto">
+                        <div className="flex gap-2 border-b border-slate-200 min-w-max">
+                            {['mission', 'reflection', 'journal'].map(tab => (
+                                <button 
+                                    key={tab}
+                                    onClick={() => setActiveTab(tab)} 
+                                    className={`px-5 py-3 font-bold transition-all border-b-4 ${activeTab === tab ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+                                >
+                                    {tab === 'mission' ? 'Q1 Mission Control' : tab === 'reflection' ? 'Reflection & Matrix' : 'Daily Journal'}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Tab Contents */}
+                    <div className="space-y-8">
+                        {/* 1. MISSION CONTROL */}
+                        {activeTab === 'mission' && (
+                            <div className="grid md:grid-cols-3 gap-6">
+                                {projects.map((project) => (
+                                    <div key={project.id} className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 flex flex-col h-full hover:shadow-md transition-shadow">
+                                        <div className={`${project.color} w-10 h-10 rounded-2xl flex items-center justify-center text-white mb-4 shadow-lg shadow-slate-100`}>
+                                            <Icon name="target" size={20} />
+                                        </div>
+                                        <h3 className="text-xl font-bold text-slate-900 mb-1">{project.name}</h3>
+                                        <p className="text-[10px] text-slate-400 font-black uppercase tracking-[0.1em] mb-4">{project.target}</p>
+                                        
+                                        <div className="flex-grow space-y-3 mb-6">
+                                            {project.tasks.map((t, idx) => (
+                                                <div key={idx} className="flex items-start justify-between group bg-slate-50/50 p-3 rounded-xl border border-transparent hover:border-slate-100">
+                                                    <div className="flex gap-2 text-sm text-slate-700 leading-snug">
+                                                        <Icon name="check-circle-2" size={16} className="text-emerald-500 shrink-0 mt-0.5" />
+                                                        <span>{t}</span>
+                                                    </div>
+                                                    <button onClick={() => removeTaskFromProject(project.id, idx)} className="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-rose-500 print-hidden transition-all"><Icon name="trash-2" size={14} /></button>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <div className="mt-auto pt-4 border-t border-slate-100 print-hidden">
+                                            <input 
+                                                type="text" 
+                                                placeholder="เพิ่ม task แบบละเอียด..."
+                                                onKeyDown={(e) => { if (e.key === 'Enter') { addTaskToProject(project.id, e.target.value); e.target.value = ''; }}}
+                                                className="w-full bg-slate-100 border-none rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 transition-all outline-none"
+                                            />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {/* 2. REFLECTION & MATRIX */}
+                        {activeTab === 'reflection' && (
+                            <div className="space-y-8">
+                                <div className="grid lg:grid-cols-2 gap-8">
+                                    {/* CEO Self Reflection (3M) */}
+                                    <div className="bg-white rounded-3xl p-7 shadow-sm border border-slate-100">
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <div className="p-2 bg-blue-100 text-blue-600 rounded-lg"><Icon name="users" size={20} /></div>
+                                            <h3 className="text-xl font-bold">1. CEO Self-Reflection (3M)</h3>
+                                        </div>
+                                        
+                                        <div className="space-y-6">
+                                            <div className="p-5 bg-amber-50 rounded-2xl border border-amber-100">
+                                                <h4 className="flex items-center gap-2 font-black text-amber-800 text-xs uppercase tracking-widest mb-4"><Icon name="sun" size={16} /> Morning Routine</h4>
+                                                <ul className="space-y-3 text-sm text-amber-900/90 font-medium">
+                                                    <li>• [Mindset] พลังงานวันนี้พร้อมรับมือกับความท้าทายไหม?</li>
+                                                    <li>• [Mission] วันนี้จะทำอะไรที่ "ขยับ" รายได้ให้เข้าใกล้ {monthlyTarget.toLocaleString()} ที่สุด?</li>
+                                                    <li>• [Movement] อะไรคือ 3 งานสำคัญที่ต้องเสร็จใน Deep Work เช้านี้?</li>
+                                                </ul>
+                                            </div>
+                                            
+                                            <div className="p-5 bg-indigo-50 rounded-2xl border border-indigo-100">
+                                                <h4 className="flex items-center gap-2 font-black text-indigo-800 text-xs uppercase tracking-widest mb-4"><Icon name="moon" size={16} /> Evening Reflection</h4>
+                                                <ul className="space-y-3 text-sm text-indigo-900/90 font-medium">
+                                                    <li>• [Review] วันนี้เราเสียเวลากับงานที่คนอื่นทำแทนได้หรือเปล่า?</li>
+                                                    <li>• [Cash Check] ตัวเลขเงินสดวันนี้เป็นไปตามเป้าไหม?</li>
+                                                    <li>• [Preparation] สิ่งแรกที่ต้องทำพรุ่งนี้เช้าคืออะไร? (เตรียมไว้เลย)</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Cash-Impact Prioritization */}
+                                    <div className="bg-white rounded-3xl p-7 shadow-sm border border-slate-100">
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <div className="p-2 bg-emerald-100 text-emerald-600 rounded-lg"><Icon name="bar-chart-3" size={20} /></div>
+                                            <h3 className="text-xl font-bold">2. Cash-Impact Prioritization</h3>
+                                        </div>
+                                        
+                                        <div className="grid grid-cols-2 gap-4 mb-6">
+                                            <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100">
+                                                <p className="text-[10px] font-black text-emerald-700 uppercase mb-1 leading-none">High Cash / Low Effort</p>
+                                                <p className="font-bold text-slate-800 text-sm mb-1 leading-tight">Quick Wins</p>
+                                                <p className="text-[11px] text-slate-500 leading-tight">เน้น Retail / เก็บเงินลูกค้าเก่า - ทำทันทีไม่ต้องรอ</p>
+                                            </div>
+                                            <div className="p-4 bg-blue-50 rounded-2xl border border-blue-100">
+                                                <p className="text-[10px] font-black text-blue-700 uppercase mb-1 leading-none">High Cash / High Effort</p>
+                                                <p className="font-bold text-slate-800 text-sm mb-1 leading-tight">Strategic Goals</p>
+                                                <p className="text-[11px] text-slate-500 leading-tight">Corporate Collab / Partnership - งานหลักของ CEO</p>
+                                            </div>
+                                            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                                                <p className="text-[10px] font-black text-slate-500 uppercase mb-1 leading-none">Low Cash / Low Effort</p>
+                                                <p className="font-bold text-slate-800 text-sm mb-1 leading-tight">Daily Ops</p>
+                                                <p className="text-[11px] text-slate-500 leading-tight">งานแอดมิน / ประสานงานทั่วไป - ส่งต่อให้ทีมจัดการ</p>
+                                            </div>
+                                            <div className="p-4 bg-rose-50 rounded-2xl border border-rose-100 opacity-70">
+                                                <p className="text-[10px] font-black text-rose-700 uppercase mb-1 leading-none">Low Cash / High Effort</p>
+                                                <p className="font-bold text-slate-800 text-sm mb-1 leading-tight">Distractions</p>
+                                                <p className="text-[11px] text-slate-500 leading-tight">Meeting ไม่มีวาระ / ฟีเจอร์ที่ยังไม่ขาย - ตัดทิ้งทันที</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="p-4 bg-slate-900 rounded-2xl text-white">
+                                            <h4 className="text-xs font-black uppercase text-indigo-400 mb-2 tracking-widest">Decision Rule</h4>
+                                            <p className="text-sm font-medium leading-relaxed">"ถ้างานชิ้นนั้นไม่ได้พาเงินเข้าบริษัท หรือไม่ได้ช่วยลดต้นทุนอย่างมีนัยสำคัญในช่วง Q1... <span className="text-indigo-300">ปฏิเสธไปก่อน</span>"</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="grid lg:grid-cols-2 gap-8">
+                                    {/* Team & Cashflow Matrix */}
+                                    <div className="bg-white rounded-3xl p-7 shadow-sm border border-slate-100">
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <div className="p-2 bg-purple-100 text-purple-600 rounded-lg"><Icon name="trending-up" size={20} /></div>
+                                            <h3 className="text-xl font-bold">3. Team & Cashflow Matrix</h3>
+                                        </div>
+                                        <div className="space-y-3 mb-4">
+                                            {movementTasks.map(task => {
+                                                const sugg = getSuggestion(task.impact, task.effort);
+                                                return (
+                                                    <div key={task.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100 group">
+                                                        <span className="text-sm font-bold text-slate-700">{task.text}</span>
+                                                        <div className="flex items-center gap-3">
+                                                            <span className={`text-[10px] font-black px-3 py-1 rounded-full uppercase ${sugg.color}`}>{sugg.text}</span>
+                                                            <button onClick={() => setMovementTasks(movementTasks.filter(t => t.id !== task.id))} className="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-rose-500 print-hidden transition-all outline-none"><Icon name="trash-2" size={16} /></button>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                        <div className="print-hidden">
+                                            <input 
+                                                type="text" 
+                                                placeholder="ใส่รายการงาน Team / Operations..."
+                                                className="w-full bg-slate-100 border-none rounded-xl px-4 py-3 text-sm font-medium outline-none"
+                                                onKeyDown={(e) => { if (e.key === 'Enter') { addMovementTask(e.target.value); e.target.value = ''; }}}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Firefighting Protocol */}
+                                    <div className="bg-rose-50 rounded-3xl p-6 border border-rose-100 h-fit">
+                                        <div className="flex items-center gap-3 mb-3 text-rose-700">
+                                            <Icon name="alert-triangle" size={20} />
+                                            <h4 className="font-bold">Firefighting Protocol</h4>
+                                        </div>
+                                        <p className="text-xs text-rose-800/80 leading-relaxed font-medium mb-3">ถ้ามีปัญหาแอดฮอก: 1) แก้ใน 10 นาทีได้ไหม? 2) กระทบเงิน {monthlyTarget.toLocaleString()} ไหม? ถ้าไม่ใช่ ให้ใส่ใน "Team Matrix" และทำช่วงบ่ายเท่านั้น</p>
+                                        <div className="inline-flex items-center gap-2 text-[10px] font-black text-white bg-rose-500 px-3 py-1 rounded-full uppercase leading-none">
+                                            <Icon name="clock" size={12} /> ช่วงเวลาทอง 08:00 - 10:00: ห้ามดับไฟเด็ดขาด
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 3. DAILY JOURNAL */}
+                        {activeTab === 'journal' && (
+                            <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
+                                <div className="flex items-center gap-3 mb-8 border-b border-slate-50 pb-6">
+                                    <div className="p-2 bg-emerald-100 text-emerald-600 rounded-lg"><Icon name="book-open" size={24} /></div>
+                                    <h3 className="text-2xl font-bold text-slate-900">CEO Daily Journal & Planning</h3>
+                                </div>
+                                
+                                <div className="grid md:grid-cols-3 gap-8">
+                                    <div className="space-y-3">
+                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block">Summary of Today</label>
+                                        <textarea 
+                                            value={journal.daily}
+                                            onChange={(e) => setJournal({...journal, daily: e.target.value})}
+                                            placeholder="วันนี้เรียนรู้อะไร? มีอะไรผิดแผนไหม?"
+                                            className="w-full h-56 bg-slate-50 border-none rounded-2xl p-5 text-sm focus:ring-2 focus:ring-emerald-500 transition-all resize-none outline-none"
+                                        />
+                                    </div>
+                                    <div className="space-y-3">
+                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block">Tomorrow's Movement</label>
+                                        <textarea 
+                                            value={journal.nextDay}
+                                            onChange={(e) => setJournal({...journal, nextDay: e.target.value})}
+                                            placeholder="3 อย่างที่ต้องจบพรุ่งนี้..."
+                                            className="w-full h-56 bg-slate-50 border-none rounded-2xl p-5 text-sm focus:ring-2 focus:ring-emerald-500 transition-all resize-none outline-none"
+                                        />
+                                    </div>
+                                    <div className="space-y-3">
+                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block">Next Week Vision</label>
+                                        <textarea 
+                                            value={journal.nextWeek}
+                                            onChange={(e) => setJournal({...journal, nextWeek: e.target.value})}
+                                            placeholder="ภาพรวมสัปดาห์หน้าที่ต้องเห็น..."
+                                            className="w-full h-56 bg-slate-50 border-none rounded-2xl p-5 text-sm focus:ring-2 focus:ring-emerald-500 transition-all resize-none outline-none"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Footer */}
+                    <footer className="mt-12 py-8 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center text-slate-400 text-[10px] font-black uppercase tracking-[0.3em] gap-4">
+                        <p>Startup Strategic Command • Focus on PMF</p>
+                        <div className="flex gap-6">
+                            <span>Mindset</span>
+                            <span>Mission</span>
+                            <span>Movement</span>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
